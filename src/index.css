@@ -7,3 +7,13 @@
     @apply bg-slate-50 text-slate-900;
   }
 }
+
+/* Keep text fields readable without triggering iOS focus zoom on small screens. */
+@media (max-width: 767px) {
+  .customer-layout input:not([type="checkbox"]):not([type="radio"]),
+  .customer-layout select,
+  .customer-layout textarea {
+    font-size: 16px;
+    max-width: 100%;
+  }
+}

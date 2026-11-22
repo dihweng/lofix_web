@@ -68,7 +68,7 @@ export const CustomerHeader: React.FC = () => {
   return (
     <>
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
           {/* Brand Logo */}
           <Link to="/" className="flex shrink-0 items-center gap-2.5 group whitespace-nowrap">
             <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/30 group-hover:scale-105 transition-transform">
@@ -76,7 +76,7 @@ export const CustomerHeader: React.FC = () => {
             </div>
             <div>
               <span className="text-xl font-bold tracking-tight text-slate-900 font-display">Lofix</span>
-              <span className="text-xs text-emerald-600 font-semibold block leading-3">Cleaning & Home Care</span>
+              <span className="text-xs text-emerald-600 font-semibold hidden sm:block leading-3">Cleaning & Home Care</span>
             </div>
           </Link>
 
@@ -213,8 +213,11 @@ export const CustomerHeader: React.FC = () => {
           {/* Mobile Menu Button */}
           <div className="flex xl:hidden items-center">
             <button
+              aria-label={isMobileMenuOpen ? 'Close navigation' : 'Open navigation'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-navigation"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-xl text-slate-700 hover:bg-slate-100"
+              className="min-h-11 min-w-11 flex items-center justify-center p-2 rounded-xl text-slate-700 hover:bg-slate-100"
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -223,14 +226,14 @@ export const CustomerHeader: React.FC = () => {
 
         {/* Mobile Menu Dropdown */}
         {isMobileMenuOpen && (
-          <div className="xl:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-3 animate-in slide-in-from-top-2">
+          <div id="mobile-navigation" className="max-h-[calc(100dvh-4rem)] sm:max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain xl:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-3 animate-in slide-in-from-top-2">
             <nav className="space-y-1">
               {navLinks.map((link) => (
                 <Link
                   key={link.path}
                   to={link.path}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${
+                  className={`min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${
                     isActive(link.path)
                       ? 'bg-emerald-50 text-emerald-700 font-semibold'
                       : 'text-slate-600 hover:bg-slate-50'
@@ -245,7 +248,7 @@ export const CustomerHeader: React.FC = () => {
                   setIsMobileMenuOpen(false);
                   navigate('/contact');
                 }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left"
+                className="w-full min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left"
               >
                 <LifeBuoy className="w-4 h-4 text-emerald-600" />
                 <span>Contact Support</span>
@@ -294,7 +297,7 @@ export const CustomerHeader: React.FC = () => {
                   <Button
                     variant="outline"
                     size="md"
-                    className="w-full"
+                    className="w-full min-h-11"
                     onClick={() => openAuth('login')}
                   >
                     Sign In
@@ -302,13 +305,16 @@ export const CustomerHeader: React.FC = () => {
                   <Button
                     variant="primary"
                     size="md"
-                    className="w-full"
+                    className="w-full min-h-11"
                     onClick={() => openAuth('register')}
                   >
                     Create Free Account
                   </Button>
                 </div>
               )}
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+              {[['/privacy', 'Privacy'], ['/terms', 'Terms']].map(([path, label]) => <Link key={path} to={path} onClick={() => setIsMobileMenuOpen(false)} className="inline-flex min-h-11 items-center">{label}</Link>)}
             </div>
           </div>
         )}

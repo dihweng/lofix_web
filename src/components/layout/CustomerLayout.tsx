@@ -15,9 +15,9 @@ export const CustomerLayout: React.FC<CustomerLayoutProps> = ({
   onDismissToast = () => {},
 }) => {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans antialiased">
+    <div className="customer-layout min-h-screen min-h-[100dvh] flex flex-col bg-slate-50 text-slate-900 font-sans antialiased">
       <CustomerHeader />
-      <main className="flex-grow">{children}</main>
+      <main className="min-w-0 flex-grow">{children}</main>
       <CustomerFooter />
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
     </div>

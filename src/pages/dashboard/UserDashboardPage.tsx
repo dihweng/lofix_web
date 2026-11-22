@@ -441,7 +441,7 @@ export const UserDashboardPage: React.FC = () => {
       {/* Main Container */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-4">
+        <div className="flex flex-nowrap overflow-x-auto overscroll-x-contain sm:flex-wrap items-center gap-2 border-b border-slate-200 pb-4 [&>button]:shrink-0 [&>button]:whitespace-nowrap">
           <button
             onClick={() => switchTab('buy-again')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
@@ -518,7 +518,7 @@ export const UserDashboardPage: React.FC = () => {
         {/* TAB 1: BUY AGAIN & QUICK REORDER */}
         {activeTab === 'buy-again' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
                 <RotateCcw className="w-4 h-4 text-emerald-600" />
                 Buy Again & Quick Reorder ({finalRecentItems.length})
@@ -1000,7 +1000,7 @@ export const UserDashboardPage: React.FC = () => {
         {/* TAB 4: ENQUIRIES */}
         {activeTab === 'enquiries' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-emerald-600" />
                 My Property Enquiries ({userEnquiries.length})
@@ -1112,7 +1112,7 @@ export const UserDashboardPage: React.FC = () => {
                   </div>
 
                   <form onSubmit={handleProfileSubmit} className="space-y-4">
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <Select
                         label="Title"
                         value={title}

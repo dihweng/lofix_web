@@ -42,7 +42,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex min-h-full items-center justify-center p-4 text-center">
+      <div className="flex min-h-full items-end sm:items-center justify-center p-2 sm:p-4 text-center">
         {/* Backdrop */}
         <div
           className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
@@ -51,18 +51,19 @@ export const Modal: React.FC<ModalProps> = ({
 
         {/* Dialog Box */}
         <div
-          className={`relative w-full ${maxWidths[maxWidth]} transform overflow-hidden rounded-xl bg-white text-left align-middle shadow-xl transition-all border border-slate-100 z-10 my-8`}
+          className={`relative w-full ${maxWidths[maxWidth]} max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain rounded-2xl sm:rounded-xl bg-white text-left align-middle shadow-xl transition-all border border-slate-100 z-10 my-0 sm:my-8`}
         >
-          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50/50">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-100 px-4 sm:px-6 py-3 sm:py-4 bg-white">
             <h3 className="text-base font-semibold text-slate-900">{title}</h3>
             <button
+              aria-label="Close dialog"
               onClick={onClose}
-              className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600 transition-colors"
+              className="shrink-0 min-h-11 min-w-11 flex items-center justify-center rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
-          <div className="p-6">{children}</div>
+          <div className="p-4 sm:p-6">{children}</div>
         </div>
       </div>
     </div>

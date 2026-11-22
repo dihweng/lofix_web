@@ -478,7 +478,7 @@ export const CleaningCalculatorPage: React.FC = () => {
         {/* Top Wizard Stepper Indicator */}
         {!isTestMode && (
           <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
-            <div className="flex items-center justify-between min-w-[600px] sm:min-w-0">
+            <div className="grid grid-cols-5 gap-2 sm:flex sm:items-center sm:justify-between">
               {[
                 { step: 1, title: 'Service' },
                 { step: 2, title: 'Property & Rooms' },
@@ -491,6 +491,8 @@ export const CleaningCalculatorPage: React.FC = () => {
                 return (
                   <button
                     key={item.step}
+                    aria-label={`Step ${item.step}: ${item.title}`}
+                    aria-current={isActive ? 'step' : undefined}
                     type="button"
                     onClick={() => {
                       if (item.step < currentStep) {
@@ -503,7 +505,7 @@ export const CleaningCalculatorPage: React.FC = () => {
                         setCurrentStep(item.step);
                       }
                     }}
-                    className={`flex items-center gap-3 text-left transition-all ${
+                    className={`min-h-11 flex items-center justify-center sm:justify-start gap-3 text-left transition-all ${
                       isActive ? 'opacity-100 scale-102' : isCompleted ? 'opacity-90 cursor-pointer' : 'opacity-60'
                     }`}
                   >
@@ -518,7 +520,7 @@ export const CleaningCalculatorPage: React.FC = () => {
                     >
                       {isCompleted ? <Check className="w-4 h-4" /> : item.step}
                     </span>
-                    <div>
+                    <div className="hidden sm:block">
                       <p className="text-[10px] font-bold text-slate-400 uppercase">Step {item.step}</p>
                       <p className={`text-xs font-bold ${isActive ? 'text-slate-900 font-extrabold' : 'text-slate-600'}`}>{item.title}</p>
                     </div>
@@ -526,6 +528,7 @@ export const CleaningCalculatorPage: React.FC = () => {
                 );
               })}
             </div>
+            <p className="sm:hidden mt-3 text-center text-sm font-semibold text-slate-700">Step {currentStep} of 5 · {['Service', 'Property & Rooms', 'Preparation', 'Add-ons & Extras', 'Schedule & Book'][currentStep - 1]}</p>
           </div>
         )}
 
@@ -1130,7 +1133,7 @@ export const CleaningCalculatorPage: React.FC = () => {
 
           {/* Right Panel: Live Quote Summary */}
           <div className="space-y-6">
-            <Card className="p-6 sm:p-8 border-emerald-500/30 shadow-md sticky top-24 space-y-4">
+            <Card className="p-6 sm:p-8 border-emerald-500/30 shadow-md lg:sticky lg:top-24 space-y-4">
               <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <Calculator className="w-4 h-4 text-emerald-600" />
