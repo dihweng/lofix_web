@@ -1,3 +1,4 @@
+import { ServicePromotions } from '../components/common/ServicePromotions';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CustomerLayout } from '../components/layout/CustomerLayout';
@@ -143,6 +144,7 @@ export const LandingPage: React.FC = () => {
         <Link to="/faqs" className="inline-flex gap-2 items-center text-emerald-700 font-bold text-sm mt-6">More frequently asked questions <ArrowRight className="w-4 h-4" /></Link>
       </section>
 
+      <ServicePromotions />
       <QuickServiceModal isOpen={quickService !== null} serviceType={quickService || 'dishwashing'} onClose={() => setQuickService(null)} />
     </CustomerLayout>
   );

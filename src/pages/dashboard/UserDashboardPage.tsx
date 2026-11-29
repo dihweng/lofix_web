@@ -1,3 +1,4 @@
+import { useServiceVisibility } from '../../hooks/useServiceVisibility';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -52,6 +53,7 @@ import {
 } from 'lucide-react';
 
 export const UserDashboardPage: React.FC = () => {
+  const visibility = useServiceVisibility();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, isAuthenticated, updateProfile, refreshUser } = useAuth();
@@ -370,7 +372,7 @@ export const UserDashboardPage: React.FC = () => {
       })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  const finalRecentItems = actualRecentItems.length > 0 ? actualRecentItems : demoSeedItems;
+  const finalRecentItems = actualRecentItems.length > 0 ? actualRecentItems : demoSeedItems.filter(item => item.type === 'Home Cleaning' ? visibility.cleaning : visibility.bills);
 
   const filteredCleaningBookings = cleaningBookings.filter((b) => {
     if (bookingStatusFilter === 'active') return b.status !== 'CANCELLED' && (b.status !== 'COMPLETED' || b.paymentDue === true);
@@ -413,27 +415,27 @@ export const UserDashboardPage: React.FC = () => {
               Welcome back, {user?.firstName || 'Valued Customer'}!
             </h1>
             <p className="text-xs sm:text-sm text-slate-300">
-              Manage your active bookings, reorder quick utilities, and update account settings.
+              Manage your bookings, review your transaction history, and update account settings.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <Button
+            {visibility.bills && <Button
               variant="primary"
               size="md"
               onClick={() => navigate('/utilities')}
               leftIcon={<Zap className="w-4 h-4" />}
             >
               Buy Utilities
-            </Button>
-            <Button
+            </Button>}
+            {visibility.cleaning && <Button
               variant="secondary"
               size="md"
               onClick={() => navigate('/cleaning')}
               leftIcon={<Sparkles className="w-4 h-4 text-emerald-400" />}
             >
               Book Cleaning
-            </Button>
+            </Button>}
           </div>
         </div>
       </section>

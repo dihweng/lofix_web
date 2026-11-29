@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { propertyListingsApi, ListingPurpose, PropertyListing } from '../../api/propertyListings';
 import { shortletCustomerApi } from '../../api/shortletCustomer';
 import { CustomerLayout } from '../../components/layout/CustomerLayout';
@@ -26,7 +26,12 @@ import {
 
 export const ShortletsBrowsePage: React.FC = () => {
   const navigate = useNavigate();
-  const [purposeTab, setPurposeTab] = useState<ListingPurpose>('SHORTLET');
+  const [params, setParams] = useSearchParams();
+  const requestedPurpose = params.get('purpose')?.toUpperCase();
+  const purposeTab: ListingPurpose = requestedPurpose === 'RENT' || requestedPurpose === 'SALE' ? requestedPurpose : 'SHORTLET';
+  const setPurposeTab = (purpose: ListingPurpose) => {
+    setParams(previous => { const next = new URLSearchParams(previous); next.set('purpose', purpose); return next; });
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [minOccupancy, setMinOccupancy] = useState<string>('');
 

@@ -1,8 +1,10 @@
+import { useServiceVisibility } from '../../hooks/useServiceVisibility';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, Phone, Mail, MapPin, ShieldCheck, Heart } from 'lucide-react';
 
 export const CustomerFooter: React.FC = () => {
+  const visibility = useServiceVisibility();
   return (
     <footer className="hidden md:block bg-slate-900 text-slate-300 border-t border-slate-800 pt-12 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -16,7 +18,7 @@ export const CustomerFooter: React.FC = () => {
               <span className="text-xl font-bold tracking-tight text-white font-display">Lofix</span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Cleaning and home care built around your routine. Make room for what matters with Lofix.
+              {visibility.cleaning ? 'Cleaning and home care built around your routine. Make room for what matters with Lofix.' : 'Services for the way you live. Explore what is available from Lofix.'}
             </p>
             <div className="flex items-center gap-2 text-xs text-emerald-400 font-medium">
               <ShieldCheck className="w-4 h-4" />
@@ -24,7 +26,8 @@ export const CustomerFooter: React.FC = () => {
             </div>
           </div>
 
-          {/* Shortlets links */}
+          {visibility.cleaning && <>
+          {/* Cleaning links */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-100 mb-4">Cleaning Services</h4>
             <ul className="space-y-2.5 text-xs text-slate-400">
@@ -62,6 +65,7 @@ export const CustomerFooter: React.FC = () => {
             </ul>
           </div>
 
+          </>}
           {/* Contact details */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-100 mb-4">Support & Contact</h4>

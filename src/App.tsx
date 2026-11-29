@@ -1,3 +1,5 @@
+import { HomePage } from './pages/HomePage';
+import { ServiceLandingPage } from './pages/ServiceLandingPage';
 import { CleaningEnquiryPage } from './pages/cleaning/CleaningEnquiryPage';
 import React from 'react';
 import { PasswordRecoveryPage } from './pages/PasswordRecoveryPage';
@@ -36,7 +38,10 @@ export const App: React.FC = () => {
         <BrowserRouter>
           <AuthProvider>
             <Routes>
-              <Route path="/" element={<LandingPage />} />
+              <Route path="/" element={<HomePage />} />
+              <Route path="/home-services" element={<LandingPage />} />
+              <Route path="/apartments" element={<ServiceLandingPage service="apartments" />} />
+              <Route path="/bills" element={<ServiceLandingPage service="bills" />} />
               <Route path="/shortlets" element={<ShortletsBrowsePage />} />
               <Route path="/shortlets/:type/:id" element={<ShortletDetailPage />} />
               <Route path="/listings/:id" element={<ListingDetailPage />} />

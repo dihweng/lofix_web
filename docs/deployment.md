@@ -45,3 +45,31 @@ roll back an already published deployment. Use Cloudflare's previous successful
 production deployment for rollback, and verify its commit afterward.
 
 Reference: https://developers.cloudflare.com/pages/configuration/git-integration/
+
+## Phased service launch
+
+The public homepage and navigation read `GET /site/services`. Defaults are cleaning
+ON, apartments OFF, and bills OFF. Admins manage the booleans at the dashboard's
+`/service-visibility` route using `PATCH /site/services/:key`. Each update stores
+the admin account ID and timestamp. Customer pages recheck within 30 seconds.
+
+Stable landing pages remain accessible independently of promotion:
+- `/home-services`: cleaning and household services.
+- `/apartments`: accommodation and property overview; links to existing listings.
+- `/bills`: utility service overview; links to existing checkout.
+
+OFF only hides public promotion. It does not block URLs or APIs, change payment
+providers to sandbox mode, or remove existing transaction history. No demo accounts
+or sample transactions are created by these switches.
+
+Deploy the backend settings model and apply its additive migration before enabling
+admin controls in production. In the backend repository:
+`node scripts/migrate-service-visibility.js` is the local migration command.
+Production requires the existing migration credentials, a database backup, and
+`node scripts/migrate-service-visibility.js --confirm-database lofix` under the
+production environment. Follow the backend production runbook and schema checks.
+The migration creates only the settings table and preserves existing saved toggles.
+
+If settings cannot be retrieved, the customer frontend falls back to cleaning-only
+promotion. An admin settings error is shown explicitly rather than offering
+switches with invented values.

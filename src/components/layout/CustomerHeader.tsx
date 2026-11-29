@@ -1,3 +1,4 @@
+import { useServiceVisibility } from '../../hooks/useServiceVisibility';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -24,6 +25,7 @@ import {
 export const CustomerHeader: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const visibility = useServiceVisibility();
   const location = useLocation();
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -51,9 +53,9 @@ export const CustomerHeader: React.FC = () => {
 
   const navLinks = [
     { name: 'Home', path: '/', icon: <Home className="w-4 h-4" /> },
-    { name: 'Cleaning Calculator', path: '/cleaning', icon: <Calculator className="w-4 h-4" /> },
-    { name: 'Apartments & Shortlets', path: '/shortlets', icon: <Building2 className="w-4 h-4" /> },
-    { name: 'Bills & Utilities', path: '/utilities', icon: <Zap className="w-4 h-4 text-amber-500" /> },
+    ...(visibility.cleaning ? [{ name: 'Cleaning & Home', path: '/home-services', icon: <Calculator className="w-4 h-4" /> }] : []),
+    ...(visibility.apartments ? [{ name: 'Apartments', path: '/apartments', icon: <Building2 className="w-4 h-4" /> }] : []),
+    ...(visibility.bills ? [{ name: 'Bills & Utilities', path: '/bills', icon: <Zap className="w-4 h-4 text-amber-500" /> }] : []),
   ];
 
   if (isAuthenticated) {
@@ -76,7 +78,7 @@ export const CustomerHeader: React.FC = () => {
             </div>
             <div>
               <span className="text-xl font-bold tracking-tight text-slate-900 font-display">Lofix</span>
-              <span className="text-xs text-emerald-600 font-semibold hidden sm:block leading-3">Cleaning & Home Care</span>
+              <span className="text-xs text-emerald-600 font-semibold hidden sm:block leading-3">{visibility.cleaning ? 'Cleaning & Home Care' : 'Homes & Services'}</span>
             </div>
           </Link>
 
