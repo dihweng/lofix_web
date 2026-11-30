@@ -48,3 +48,11 @@ it('shows customer request history without offering cancellation after work star
   await waitFor(() => expect(screen.getByText('Work started on site.')).toBeInTheDocument());
   expect(screen.queryByRole('button', { name: 'Cancel request' })).not.toBeInTheDocument();
 });
+
+it('shows a retry action instead of silently hiding services when the catalogue fails', async () => {
+  vi.mocked(homeCareApi.services).mockRejectedValueOnce(Error('offline')).mockResolvedValueOnce([{ trade: 'PLUMBING', title: 'Plumbing', state: 'COMING_SOON' }]);
+  mount('/', true);
+  expect(await screen.findByRole('alert')).toHaveTextContent('couldn’t load');
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('Coming soon')).toBeInTheDocument();
+});

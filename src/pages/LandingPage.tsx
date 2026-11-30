@@ -51,7 +51,7 @@ export const LandingPage: React.FC = () => {
             <p className="max-w-lg text-base leading-relaxed text-slate-300">From everyday housework to a deep clean that makes all the difference. Find cleaning that fits your home, your routine and your life with Lofix.</p>
             <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
               <Button size="lg" onClick={() => navigate('/cleaning')} rightIcon={<ArrowRight className="w-4 h-4" />}>Plan my clean</Button>
-              <a href="#cleaning-services" className="text-center rounded-xl border border-slate-600 px-6 py-3 text-sm font-semibold hover:bg-slate-800 focus-visible:outline-emerald-400">Explore services</a>
+              <a href="#home-care-services" className="text-center rounded-xl border border-slate-600 px-6 py-3 text-sm font-semibold hover:bg-slate-800 focus-visible:outline-emerald-400">Repairs & home care</a>
             </div>
             <div className="hidden sm:flex flex-wrap gap-5 border-t border-slate-800 pt-6 text-xs text-slate-300">
               {['One-off or regular visits', 'Tailored to your space', 'Quotes in naira'].map(text => <span key={text} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400" />{text}</span>)}
@@ -103,6 +103,8 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
+      <HomeCareServices />
+
       <section id="commercial-cleaning" className="bg-slate-950 text-white scroll-mt-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-16 grid lg:grid-cols-2 gap-7 sm:gap-12">
           <div><Building2 className="w-10 h-10 text-emerald-400 mb-6" /><p className="text-xs uppercase tracking-widest text-emerald-300 font-bold">For businesses & organisations</p><h2 className="text-2xl sm:text-4xl font-display font-bold mt-3">Big spaces.<br />A considered cleaning plan.</h2><p className="text-slate-300 leading-relaxed mt-5">Offices, residential estates, schools, retail spaces and facilities each need a different approach. Share your requirements for contract cleaning, a formal quotation, or an invitation to tender.</p><div className="flex flex-wrap gap-2 my-6">{['Office & facility cleaning', 'Contract housekeeping', 'Post-construction', 'Tender / RFQ'].map(item => <span key={item} className="rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-300">{item}</span>)}</div><Button className="w-full sm:w-auto min-h-11" onClick={() => setEnquiry('commercial')} rightIcon={<ArrowRight className="w-4 h-4" />}>Request a quotation</Button></div>
@@ -145,7 +147,6 @@ export const LandingPage: React.FC = () => {
         <Link to="/faqs" className="inline-flex gap-2 items-center text-emerald-700 font-bold text-sm mt-6">More frequently asked questions <ArrowRight className="w-4 h-4" /></Link>
       </section>
 
-      <HomeCareServices />
       <ServicePromotions />
       <QuickServiceModal isOpen={quickService !== null} serviceType={quickService || 'dishwashing'} onClose={() => setQuickService(null)} />
     </CustomerLayout>

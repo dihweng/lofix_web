@@ -138,3 +138,12 @@ Backend checks: `npm test` and `node scripts/test-home-care-integration.js`.
 The latter uses a disposable local MySQL database, checks concurrent requests and
 assignments, and deletes only that generated test database afterward. It refuses
 production and remote database hosts. No test transactions are created in live data.
+
+Agent registration also accepts `specialisations` on the admin-only `POST /accounts`
+request (for example `["CLEANING", "HOUSING", "PLUMBING"]`). The dashboard requires
+at least one selection. The backend saves the account, optional cleaning profile,
+and other selected specialties in one transaction. New profiles are unverified and
+OFFLINE until reviewed; account verification does not imply trade verification.
+Older admin clients may omit this field. No schema migration is required for this
+registration enhancement. Agent overview includes pending cleaning and home-care
+offer counts, with trade-filtered links to assigned work.
