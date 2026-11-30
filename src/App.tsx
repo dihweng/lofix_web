@@ -1,3 +1,4 @@
+import { HomeCarePage } from './pages/homeCare/HomeCarePage';
 import { HomePage } from './pages/HomePage';
 import { ServiceLandingPage } from './pages/ServiceLandingPage';
 import { CleaningEnquiryPage } from './pages/cleaning/CleaningEnquiryPage';
@@ -39,7 +40,9 @@ export const App: React.FC = () => {
           <AuthProvider>
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/home-services" element={<LandingPage />} />
+              <Route path="/home-care/requests" element={<HomeCarePage />} />
+          <Route path="/home-care/request/:trade" element={<HomeCarePage />} />
+          <Route path="/home-services" element={<LandingPage />} />
               <Route path="/apartments" element={<ServiceLandingPage service="apartments" />} />
               <Route path="/bills" element={<ServiceLandingPage service="bills" />} />
               <Route path="/shortlets" element={<ShortletsBrowsePage />} />

@@ -419,7 +419,8 @@ export const UserDashboardPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="secondary" size="md" onClick={() => navigate('/home-care/requests')}>Home Care Requests</Button>
             {visibility.bills && <Button
               variant="primary"
               size="md"
