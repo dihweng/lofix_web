@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('../../api/utilities', () => ({
   utilitiesApi: {
+    getConfiguration: vi.fn(),
     getElectricityCatalogue: vi.fn(),
     getVtpassServices: vi.fn(),
     getVtpassVariations: vi.fn(),
@@ -96,6 +97,7 @@ describe('UtilitiesPage Component & VTpass Bills Integration Flow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    (utilitiesApi.getConfiguration as any).mockImplementation((vertical:string)=>Promise.resolve({vertical,provider:vertical==='ELECTRICITY'?'BUYPOWER':'VTPASS',revision:1,environment:'sandbox',checkoutAvailable:true}));
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -176,6 +178,7 @@ describe('UtilitiesPage Component & VTpass Bills Integration Flow', () => {
 
     await waitFor(() => {
       expect(utilitiesApi.verifyVtpassTarget).toHaveBeenCalledWith({
+        type: 'ELECTRICITY', providerRevision: 1,
         serviceID: 'ikeja-electric',
         target: '44001234567',
         meterType: 'prepaid',
@@ -207,8 +210,8 @@ describe('UtilitiesPage Component & VTpass Bills Integration Flow', () => {
       expect(screen.getByRole('combobox')).toBeInTheDocument();
     });
 
+    await screen.findByRole('option', { name: /Benue/ });
     const stateSelect = screen.getByRole('combobox');
-
     // 1. Switch state to Benue
     fireEvent.change(stateSelect, { target: { value: 'BN' } });
 

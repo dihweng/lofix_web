@@ -42,10 +42,10 @@ export const UtilitiesPage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const incomingState = (location.state as any) || {};
-
   const [activeCategory, setActiveCategory] = useState<UtilityCategory>(
     incomingState.category || 'ELECTRICITY'
   );
+  const { data: billing, error: billingError, refetch: refreshBilling } = useQuery({ queryKey: ['billingConfiguration', activeCategory], queryFn: () => utilitiesApi.getConfiguration(activeCategory), staleTime: 0, refetchInterval: 30000, retry: false });
 
   // Fetch Server-Authoritative Electricity Catalogue: GET /bills/vtpass/electricity/catalogue (Cached 5 mins, 3 retries for transient/5xx, stop on 429)
   const {
@@ -55,9 +55,9 @@ export const UtilitiesPage: React.FC = () => {
     error: catalogueError,
     refetch: refetchCatalogue,
   } = useQuery({
-    queryKey: ['electricityCatalogue'],
+    queryKey: ['electricityCatalogue', billing?.revision],
     queryFn: () => utilitiesApi.getElectricityCatalogue(),
-    enabled: activeCategory === 'ELECTRICITY',
+    enabled: !!billing?.checkoutAvailable && activeCategory === 'ELECTRICITY',
     staleTime: 5 * 60 * 1000,
     retry: (failureCount, error: any) => {
       if (import.meta.env.MODE === 'test') return false;
@@ -70,7 +70,7 @@ export const UtilitiesPage: React.FC = () => {
   });
 
   // State-First Selection for Electricity
-  const [selectedStateCode, setSelectedStateCode] = useState<string>('LA'); // Default to Lagos
+  const [selectedStateCode, setSelectedStateCode] = useState<string>('LAGOS'); // Default to Lagos
   const [selectedServiceID, setSelectedServiceID] = useState<string>(incomingState.serviceID || '');
 
   const currentState = electricityCatalogue?.states?.find((s) => s.code === selectedStateCode);
@@ -106,9 +106,9 @@ export const UtilitiesPage: React.FC = () => {
     isError: isServicesError,
     error: servicesError,
   } = useQuery({
-    queryKey: ['vtpassServices', activeCategory],
+    queryKey: ['utilityServices', billing?.revision, activeCategory],
     queryFn: () => utilitiesApi.getVtpassServices(activeCategory),
-    enabled: activeCategory !== 'ELECTRICITY',
+    enabled: !!billing?.checkoutAvailable && activeCategory !== 'ELECTRICITY',
   });
 
   useEffect(() => {
@@ -125,13 +125,13 @@ export const UtilitiesPage: React.FC = () => {
     isLoading: isVariationsLoading,
     isError: isVariationsError,
   } = useQuery({
-    queryKey: ['vtpassVariations', activeCategory, selectedServiceID],
+    queryKey: ['utilityVariations', billing?.revision, activeCategory, selectedServiceID],
     queryFn: () =>
       utilitiesApi.getVtpassVariations(
         activeCategory as 'DATA' | 'CABLE',
         selectedServiceID
       ),
-    enabled: isVariationCategory && !!selectedServiceID,
+    enabled: !!billing?.checkoutAvailable && isVariationCategory && !!selectedServiceID,
   });
 
   const [selectedVariationCode, setSelectedVariationCode] = useState<string>('');
@@ -181,7 +181,7 @@ export const UtilitiesPage: React.FC = () => {
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
 
   // Verification Caching (Once-Only Verification)
-  const getVerificationCacheKey = (svcId: string, tgt: string) => `lofix_verify_${svcId}_${tgt}`;
+  const getVerificationCacheKey = (svcId: string, tgt: string) => `lofix_verify_${activeCategory}_${billing?.provider}_${billing?.revision}_${meterType}_${svcId}_${tgt}`;
 
   useEffect(() => {
     if (activeCategory === 'ELECTRICITY' && selectedServiceID && meterNumber.trim()) {
@@ -209,6 +209,21 @@ export const UtilitiesPage: React.FC = () => {
   const [checkoutTransactionId, setCheckoutTransactionId] = useState<number | null>(null);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
   const [copiedToken, setCopiedToken] = useState(false);
+  const lastBillingRevision = useRef<number | undefined>();
+  useEffect(() => {
+    if (!billing) return;
+    if (lastBillingRevision.current !== undefined && lastBillingRevision.current !== billing.revision) {
+      verifyRequestIdRef.current++;
+      setSelectedServiceID(''); setSelectedVariationCode('');
+      setElectricityVerification(null); setCableVerification(null); setSubscriptionType('change');
+      // Already created orders retain their original provider and remain payable.
+    }
+    lastBillingRevision.current = billing.revision;
+  }, [billing?.revision]);
+  useEffect(() => {
+    if (electricityCatalogue?.states?.length && !electricityCatalogue.states.some(s => s.code === selectedStateCode)) setSelectedStateCode(electricityCatalogue.states[0].code);
+  }, [electricityCatalogue, selectedStateCode]);
+
 
   // Modals & Toasts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -240,6 +255,7 @@ export const UtilitiesPage: React.FC = () => {
 
   // Target Verification: Electricity
   const handleVerifyElectricity = async () => {
+    if (!billing?.checkoutAvailable) return;
     if (!selectedServiceID) {
       addToast('error', 'Please select an electricity distribution company (DisCo).');
       return;
@@ -263,6 +279,7 @@ export const UtilitiesPage: React.FC = () => {
       const res = await utilitiesApi.verifyVtpassTarget({
         serviceID: selectedServiceID,
         target: meterNumber.trim(),
+        type: 'ELECTRICITY', providerRevision: billing.revision,
         meterType,
       });
 
@@ -275,6 +292,7 @@ export const UtilitiesPage: React.FC = () => {
         addToast('success', `Meter verified! Customer: ${res.customerName}`);
       }
     } catch (err: any) {
+      if (err?.response?.status === 409) await refreshBilling();
       if (currentVerifyId === verifyRequestIdRef.current) {
         setElectricityVerification(null);
         const serverDetail = getFriendlyErrorMessage(err, 'Meter verification failed.');
@@ -289,6 +307,7 @@ export const UtilitiesPage: React.FC = () => {
 
   // Target Verification: Cable TV
   const handleVerifyCable = async () => {
+    if (!billing?.checkoutAvailable) return;
     if (!selectedServiceID) {
       addToast('error', 'Please select a Cable TV provider.');
       return;
@@ -305,6 +324,7 @@ export const UtilitiesPage: React.FC = () => {
       const res = await utilitiesApi.verifyVtpassTarget({
         serviceID: selectedServiceID,
         target: cableSmartcard.trim(),
+        type: 'CABLE', providerRevision: billing!.revision,
       });
 
       if (currentVerifyId === verifyRequestIdRef.current) {
@@ -312,6 +332,7 @@ export const UtilitiesPage: React.FC = () => {
         addToast('success', `Smartcard verified! Customer: ${res.customerName}`);
       }
     } catch (err: any) {
+      if (err?.response?.status === 409) await refreshBilling();
       if (currentVerifyId === verifyRequestIdRef.current) {
         setCableVerification(null);
         const serverDetail = getFriendlyErrorMessage(err, 'Smartcard verification failed.');
@@ -391,7 +412,8 @@ export const UtilitiesPage: React.FC = () => {
         amountKobo = electricityAmountNaira * 100;
       }
 
-      const currentSignature = `${activeCategory}-${selectedServiceID}-${target}-${meterType}-${variationCode}-${amountKobo}`;
+      if (!billing?.checkoutAvailable) { addToast('error', 'Billing is unavailable. Please refresh and try again.'); return; }
+      const currentSignature = `${billing.revision}-${activeCategory}-${selectedServiceID}-${target}-${meterType}-${variationCode}-${amountKobo}-${phone}-${subscriptionType}`;
       if (currentSignature !== lastPayloadSignatureRef.current) {
         idempotencyKeyRef.current = crypto.randomUUID();
         lastPayloadSignatureRef.current = currentSignature;
@@ -399,6 +421,7 @@ export const UtilitiesPage: React.FC = () => {
 
       const orderResult = await utilitiesApi.createVtpassOrder({
         idempotencyKey: idempotencyKeyRef.current,
+        providerRevision: billing.revision,
         type: activeCategory,
         serviceID: selectedServiceID,
         target,
@@ -412,6 +435,7 @@ export const UtilitiesPage: React.FC = () => {
       setOrderPreview(orderResult);
       addToast('success', `Order #${orderResult.orderId} created successfully! Please review server pricing.`);
     } catch (err: any) {
+      if (err?.response?.status === 409) await refreshBilling();
       addToast('error', getFriendlyErrorMessage(err, 'Order creation failed.'));
     } finally {
       setIsReviewingOrder(false);
@@ -435,11 +459,12 @@ export const UtilitiesPage: React.FC = () => {
     <CustomerLayout toasts={toasts} onDismissToast={removeToast}>
       {/* Hero Header */}
       <section className="bg-slate-900 text-white py-12 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
+        {(billingError || (billing && !billing.checkoutAvailable)) && <div role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{billing?.unavailableReason || 'Billing services are unavailable. Please try again.'} <button type="button" className="underline" onClick={() => refreshBilling()}>Refresh billing</button></div>}
+      <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="max-w-2xl space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold">
               <Zap className="w-3.5 h-3.5 fill-current" />
-              <span>VTpass Utility Payments ({electricityCatalogue?.environment || 'sandbox'})</span>
+              <span>{activeCategory} · {billing?.provider === 'BUYPOWER' ? 'BuyPower' : 'VTpass'} ({billing?.environment || 'sandbox'})</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-display">
               Buy Electricity, Data, Airtime & Cable TV
@@ -537,6 +562,7 @@ export const UtilitiesPage: React.FC = () => {
 
                       <Select
                         value={selectedStateCode}
+                        disabled={!billing?.checkoutAvailable || isCatalogueLoading}
                         onChange={(e) => setSelectedStateCode(e.target.value)}
                         options={[
                           { value: '', label: 'Select your state in Nigeria...' },
@@ -1001,7 +1027,7 @@ export const UtilitiesPage: React.FC = () => {
                               {[
                                 { id: 'change' as const, label: 'Change Package' },
                                 { id: 'renew' as const, label: 'Renew Package' },
-                              ].map((s) => (
+                              ].filter(s => billing?.provider !== 'BUYPOWER' || s.id !== 'renew').map((s) => (
                                 <button
                                   key={s.id}
                                   type="button"
@@ -1197,7 +1223,7 @@ export const UtilitiesPage: React.FC = () => {
                         className="w-full font-bold"
                         isLoading={isReviewingOrder}
                         disabled={
-                          isReviewingOrder ||
+                          isReviewingOrder || !billing?.checkoutAvailable ||
                           (activeCategory === 'ELECTRICITY' &&
                             (!electricityVerification || (selectedProviderObj && selectedProviderObj.available === false)))
                         }

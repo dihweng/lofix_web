@@ -1,5 +1,7 @@
 import { apiClient } from './axios';
 
+export interface BillingConfiguration { vertical: UtilityCategory; provider: 'VTPASS' | 'BUYPOWER'; revision: number; environment: string; checkoutAvailable: boolean; unavailableReason?: string | null; }
+
 export type UtilityCategory = 'AIRTIME' | 'DATA' | 'CABLE' | 'ELECTRICITY';
 
 export interface VtpassService {
@@ -19,6 +21,8 @@ export interface VtpassVariation {
 }
 
 export interface VtpassVerifyPayload {
+  type: 'ELECTRICITY' | 'CABLE';
+  providerRevision: number;
   serviceID: string;
   target: string;
   meterType?: 'prepaid' | 'postpaid';
@@ -36,6 +40,7 @@ export interface VtpassVerifyResult {
 }
 
 export interface CreateVtpassOrderPayload {
+  providerRevision: number;
   idempotencyKey: string;
   type: UtilityCategory;
   serviceID: string;
@@ -83,6 +88,8 @@ export interface VtpassOrderResult {
 }
 
 export interface VtpassOrderDetail {
+  provider?: 'VTPASS' | 'BUYPOWER';
+  environment?: string;
   orderId: string;
   transactionId: number;
   type: UtilityCategory | string;
@@ -137,148 +144,41 @@ export interface ElectricityCatalogue {
 }
 
 export const utilitiesApi = {
-  // 0. Fetch Electricity Catalogue: GET /bills/vtpass/electricity/catalogue
-  getElectricityCatalogue: async (): Promise<ElectricityCatalogue> => {
-    try {
-      const res = await apiClient.get<ElectricityCatalogue>('/bills/vtpass/electricity/catalogue');
-      return res.data;
-    } catch {
-      return {
-        environment: 'sandbox',
-        coverageNote: 'Standard national state-first distribution zone coverage',
-        states: [
-          { code: 'LA', name: 'Lagos State', providerIds: ['ikeja-electric', 'eko-electric'] },
-          { code: 'FC', name: 'Abuja (FCT)', providerIds: ['abuja-electric'] },
-          { code: 'RI', name: 'Rivers State', providerIds: ['portharcourt-electric'] },
-          { code: 'KD', name: 'Kaduna State', providerIds: ['kaduna-electric'] },
-          { code: 'KN', name: 'Kano State', providerIds: ['kano-electric'] },
-          { code: 'OY', name: 'Oyo State', providerIds: ['ibadan-electric'] },
-          { code: 'EN', name: 'Enugu State', providerIds: ['enugu-electric'] },
-          { code: 'BE', name: 'Benue State', providerIds: ['jos-electric'] },
-          { code: 'NA', name: 'Nasarawa State', providerIds: ['abuja-electric', 'jos-electric'] },
-          { code: 'AB', name: 'Abia State', providerIds: ['aba-electric', 'portharcourt-electric'] },
-        ],
-        providers: [
-          { serviceID: 'ikeja-electric', name: 'Ikeja Electric (IKEDC)', stateCodes: ['LA'], stateCount: 1, available: true, coverageNote: 'Lagos Mainland & Ikeja zone' },
-          { serviceID: 'eko-electric', name: 'Eko Electric (EKEDC)', stateCodes: ['LA'], stateCount: 1, available: true, coverageNote: 'Lagos Island & Lekki zone' },
-          { serviceID: 'abuja-electric', name: 'Abuja Electric (AEDC)', stateCodes: ['FC', 'NA'], stateCount: 2, available: true, coverageNote: 'FCT, Niger, Nasarawa, Kogi' },
-          { serviceID: 'portharcourt-electric', name: 'Port Harcourt Electric (PHED)', stateCodes: ['RI', 'AB'], stateCount: 2, available: true, coverageNote: 'Rivers, Cross River, Akwa Ibom, Bayelsa' },
-          { serviceID: 'aba-electric', name: 'Aba Power Limited (APLE)', stateCodes: ['AB'], stateCount: 1, available: true, coverageNote: 'Aba ring-fenced area' },
-          { serviceID: 'ibadan-electric', name: 'Ibadan Electric (IBEDC)', stateCodes: ['OY'], stateCount: 1, available: true, coverageNote: 'Oyo, Ogun, Osun, Kwara' },
-          { serviceID: 'kano-electric', name: 'Kano Electric (KEDCO)', stateCodes: ['KN'], stateCount: 1, available: true, coverageNote: 'Kano, Katsina, Jigawa' },
-          { serviceID: 'kaduna-electric', name: 'Kaduna Electric (KAEDCO)', stateCodes: ['KD'], stateCount: 1, available: true, coverageNote: 'Kaduna, Sokoto, Kebbi, Zamfara' },
-          { serviceID: 'enugu-electric', name: 'Enugu Electric (EEDC)', stateCodes: ['EN'], stateCount: 1, available: true, coverageNote: 'Enugu, Anambra, Ebonyi, Imo, Abia' },
-          { serviceID: 'jos-electric', name: 'Jos Electric (JEDPLC)', stateCodes: ['BE', 'NA'], stateCount: 2, available: true, coverageNote: 'Plateau, Bauchi, Benue, Gombe' },
-        ],
-      };
-    }
-  },
+  getConfiguration: async (type: UtilityCategory): Promise<BillingConfiguration> => (await apiClient.get(`/bills/utilities/configuration/${type}`)).data,
+  getElectricityCatalogue: async (): Promise<ElectricityCatalogue> => (await apiClient.get('/bills/utilities/electricity/catalogue')).data,
+  getVtpassServices: async (type: UtilityCategory): Promise<VtpassService[]> => (await apiClient.get(`/bills/utilities/services/${type}`)).data,
+  getVtpassVariations: async (type: 'DATA' | 'CABLE', serviceID: string): Promise<VtpassVariation[]> => (await apiClient.get(`/bills/utilities/variations/${type}/${encodeURIComponent(serviceID)}`)).data,
 
-  // 1. Fetch provider services: GET /bills/vtpass/services/{type}
-  getVtpassServices: async (type: UtilityCategory): Promise<VtpassService[]> => {
-    try {
-      const res = await apiClient.get<VtpassService[]>(`/bills/vtpass/services/${type}`);
-      return res.data;
-    } catch {
-      if (type === 'ELECTRICITY') {
-        return [
-          { serviceID: 'ikeja-electric', name: 'Ikeja Electric (IKEDC)' },
-          { serviceID: 'portharcourt-electric', name: 'Port Harcourt Electric (PHED)' },
-          { serviceID: 'aba-electric', name: 'Aba Power (APLE)' },
-        ];
-      } else if (type === 'DATA') {
-        return [
-          { serviceID: 'mtn-data', name: 'MTN Data' },
-          { serviceID: 'airtel-data', name: 'Airtel Data' },
-          { serviceID: 'glo-data', name: 'Glo Data' },
-          { serviceID: 'etisalat-data', name: '9mobile Data' },
-        ];
-      } else if (type === 'CABLE') {
-        return [
-          { serviceID: 'dstv', name: 'DSTV Subscription' },
-          { serviceID: 'gotv', name: 'GOTV Subscription' },
-          { serviceID: 'startimes', name: 'Startimes Subscription' },
-          { serviceID: 'showmax', name: 'Showmax' },
-        ];
-      } else {
-        return [
-          { serviceID: 'mtn', name: 'MTN Airtime' },
-          { serviceID: 'airtel', name: 'Airtel Airtime' },
-          { serviceID: 'glo', name: 'Glo Airtime' },
-          { serviceID: 'etisalat', name: '9mobile Airtime' },
-        ];
-      }
-    }
-  },
-
-  // 2. Fetch data/TV plans: GET /bills/vtpass/variations/{type}/{serviceID}
-  getVtpassVariations: async (
-    type: 'DATA' | 'CABLE',
-    serviceID: string
-  ): Promise<VtpassVariation[]> => {
-    try {
-      const res = await apiClient.get<VtpassVariation[]>(
-        `/bills/vtpass/variations/${type}/${serviceID}`
-      );
-      return res.data;
-    } catch {
-      if (type === 'DATA') {
-        return [
-          { variation_code: 'mtn-1gb', name: '1.0 GB (30 Days)', variation_amount: 350 },
-          { variation_code: 'mtn-2.5gb', name: '2.5 GB (30 Days)', variation_amount: 1000 },
-          { variation_code: 'mtn-5gb', name: '5.0 GB Monthly', variation_amount: 1500 },
-          { variation_code: 'mtn-10gb', name: '10.0 GB Monthly', variation_amount: 3000 },
-          { variation_code: 'mtn-20gb', name: '20.0 GB Monthly', variation_amount: 5500 },
-        ];
-      } else {
-        return [
-          { variation_code: 'dstv-padi', name: 'DSTV Padi', variation_amount: 3600 },
-          { variation_code: 'dstv-yanga', name: 'DSTV Yanga', variation_amount: 5100 },
-          { variation_code: 'dstv-confam', name: 'DSTV Confam', variation_amount: 9300 },
-          { variation_code: 'dstv-compact', name: 'DSTV Compact', variation_amount: 15700 },
-          { variation_code: 'dstv-premium', name: 'DSTV Premium', variation_amount: 29500 },
-        ];
-      }
-    }
-  },
-
-  // 3. Target verification: POST /bills/vtpass/verify
+  // 3. Target verification: POST /bills/utilities/verify
   verifyVtpassTarget: async (payload: VtpassVerifyPayload): Promise<VtpassVerifyResult> => {
-    const res = await apiClient.post<VtpassVerifyResult>('/bills/vtpass/verify', payload);
+    const res = await apiClient.post<VtpassVerifyResult>('/bills/utilities/verify', payload);
     const data = res.data;
     const name = data.customerName || data.customer_Name || data.Customer_Name || 'Verified Account Holder';
     return { ...data, customerName: name, verified: data.verified !== false };
   },
 
-  // 4. Create unpaid order: POST /bills/vtpass/orders
+  // 4. Create unpaid order: POST /bills/utilities/orders
   createVtpassOrder: async (payload: CreateVtpassOrderPayload): Promise<VtpassOrderResult> => {
-    const res = await apiClient.post<VtpassOrderResult>('/bills/vtpass/orders', payload);
+    const res = await apiClient.post<VtpassOrderResult>('/bills/utilities/orders', payload);
     return res.data;
   },
 
-  // 5. Track service delivery: GET /bills/vtpass/orders/{orderId}
+  // 5. Track service delivery: GET /bills/utilities/orders/{orderId}
   getVtpassOrderStatus: async (orderId: string): Promise<VtpassOrderDetail> => {
-    const res = await apiClient.get<VtpassOrderDetail>(`/bills/vtpass/orders/${orderId}`);
+    const res = await apiClient.get<VtpassOrderDetail>(`/bills/utilities/orders/${orderId}`);
     return res.data;
   },
 
-  // 5b. Retry status check: POST /bills/vtpass/orders/{orderId}/retry
+  // 5b. Retry status check: POST /bills/utilities/orders/{orderId}/retry
   retryVtpassOrder: async (orderId: string): Promise<VtpassOrderDetail> => {
-    const res = await apiClient.post<VtpassOrderDetail>(`/bills/vtpass/orders/${orderId}/retry`, {});
+    const res = await apiClient.post<VtpassOrderDetail>(`/bills/utilities/orders/${orderId}/retry`, {});
     return res.data;
   },
 
-  // 6. User order history: GET /bills/vtpass/my-orders
+  // 6. User order history: GET /bills/utilities/my-orders
   getUserVtpassOrders: async (): Promise<VtpassOrderDetail[]> => {
-    let rawList: any[] = [];
-    try {
-      const res = await apiClient.get<any[]>('/bills/vtpass/my-orders');
-      if (Array.isArray(res.data)) {
-        rawList = res.data;
-      }
-    } catch {
-      rawList = [];
-    }
+    const res = await apiClient.get<any[]>('/bills/utilities/my-orders');
+    const rawList = Array.isArray(res.data) ? res.data : [];
 
     return rawList.map((item: any) => {
       const orderId =
@@ -298,7 +198,7 @@ export const utilitiesApi = {
         item.provider_id ||
         item.serviceName ||
         item.description ||
-        'VTpass Utility';
+        'Utility';
 
       const serviceName =
         item.serviceName ||
@@ -330,6 +230,8 @@ export const utilitiesApi = {
 
       return {
         orderId,
+        provider: item.provider,
+        environment: item.environment,
         transactionId,
         type,
         serviceID,
